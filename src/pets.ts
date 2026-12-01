@@ -5,7 +5,7 @@ import { PET_PHOTOS, BOTH } from './pets-photos';
 
 /** Futterautomaten (Petlibro): pro Katze Avatar, heute gefüttert, nächste Mahlzeit, Jetzt füttern. */
 export interface Pet { name: string; prefix: string; avatar?: string; photo?: string; feed?: string; }
-export interface PetsConfig { type?: string; name?: string; pets: Pet[]; }
+export interface PetsConfig { type?: string; name?: string; pets: Pet[]; battery_warning?: boolean; }
 
 interface PetNodes { root: HTMLElement; img: HTMLImageElement; glyph: HTMLElement; today: HTMLElement; next: HTMLElement; last: HTMLElement; warn: HTMLElement; feed: HTMLButtonElement; armed: number; fed: number; }
 
@@ -87,7 +87,8 @@ export class FlatwhitePetsCard extends FwCard<PetsConfig> {
       const warns: string[] = [];
       const level = this.st(`sensor.${p}_batterielevel`)?.state;
       const bat = this.num(`sensor.${p}_batterie`);
-      if (level === 'low' || (Number.isFinite(bat) && bat > 0 && bat < 20)) warns.push('Batterie schwach');
+      // Standardmäßig aus: die Automaten hängen am Netzteil, die Batterie ist nur Reserve.
+      if (this.config!.battery_warning && (level === 'low' || (Number.isFinite(bat) && bat > 0 && bat < 20))) warns.push('Batterie schwach');
       const dry = this.num(`sensor.${p}_verbleibende_tage_trockenmittel`);
       if (Number.isFinite(dry) && dry <= 0) warns.push('Trockenmittel wechseln');
       n.warn.replaceChildren(...(warns.length ? [icon('mdi:alert-circle-outline'), el('span', '', warns.join(' · '))] : []));
