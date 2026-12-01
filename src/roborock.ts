@@ -2,7 +2,7 @@ import { el, icon, connected, readable, emitError, type Hass, type Entity } from
 import css from './vacuum.css' with { type: 'text' };
 import extra from './roborock.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
-import { photo as photoUrl, bindPhoto } from './photos';
+import { DOCKED, STATION, ROBOT } from './roborock-photos';
 
 /**
  * Roborock (offizielle HA-Integration): Live-Karte aus der image-Entität, Status, Akku,
@@ -84,9 +84,13 @@ export class FlatwhiteRoborockCard extends HTMLElement {
     this.n.name = el('h2'); this.n.status = el('p', 'status');
     titles.append(this.n.name, this.n.status);
     this.n.battery = el('span', 'chip');
-    const product = el('img', 'product'); product.alt = '';
-    bindPhoto(product, photoUrl('vacuum.webp'));
-    head.append(titles, this.n.battery, product);
+    // Szene: Station mit Staubi drin, oder leere Station und Staubi fährt daneben herum.
+    const scene = el('div', 'scene');
+    const station = el('img', 'scene-station') as HTMLImageElement; station.alt = ''; station.src = DOCKED;
+    const bot = el('img', 'scene-robot') as HTMLImageElement; bot.alt = ''; bot.src = ROBOT;
+    scene.append(station, bot);
+    this.n.scene = scene; this.n.station = station;
+    head.append(titles, this.n.battery, scene);
 
     const map = el('div', 'map rr-map');
     const img = el('img'); img.alt = 'Reinigungskarte'; img.decoding = 'async';
@@ -220,6 +224,10 @@ export class FlatwhiteRoborockCard extends HTMLElement {
     n.mapEmpty.hidden = !!src;
     n.live.hidden = !running;
     n.card.classList.toggle('running', running);
+    const away = state === 'cleaning' || state === 'returning' || state === 'paused' || state === 'error' || state === 'idle';
+    const wanted = away ? STATION : DOCKED;
+    if ((n.station as HTMLImageElement).src !== wanted) (n.station as HTMLImageElement).src = wanted;
+    n.scene.dataset.state = away ? (state === 'returning' ? 'returning' : state === 'cleaning' ? 'cleaning' : 'out') : 'home';
 
     const area = this.e('sensor', 'reinigungsbereich')?.state;
     const time = Number.parseFloat(this.e('sensor', 'reinigungszeit')?.state ?? '');
