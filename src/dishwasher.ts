@@ -1,7 +1,7 @@
 import { el, icon, connected, emitError, type Hass, type Entity } from './types';
 import css from './dishwasher.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
-import { photo as photoUrl, bindPhoto } from './photos';
+import { DISHWASHER } from './dishwasher-photo';
 
 /**
  * Dishwasher card for Home Connect (Bosch / Siemens / Neff) dishwashers:
@@ -103,11 +103,12 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     const product = el('img', 'product');
     const glyph = el('span', 'product-fallback');
     glyph.append(icon('mdi:dishwasher'));
-    bindPhoto(product, photoUrl('dishwasher.webp'), glyph);
+    (product as HTMLImageElement).src = DISHWASHER; glyph.hidden = true;
+    const infolight = el('span', 'infolight');
     product.alt = '';
     head.append(ring, titles, this.nodes.door);
     const stage = el('div', 'stage');
-    stage.append(product, glyph);
+    stage.append(product, glyph, infolight);
 
     this.nodes.programs = el('div', 'programs');
     this.nodes.programs.setAttribute('role', 'radiogroup');

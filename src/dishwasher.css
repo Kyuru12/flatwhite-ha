@@ -99,3 +99,11 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .solar { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 999px; padding: 11px; font-size: 13.5px; font-weight: 650; color: var(--fg); }
 .solar.on { background: #ffb648; color: #2b1a02; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 8px 20px -8px rgba(255,170,60,.7); }
 .solar[hidden] { display: none; }
+
+/* InfoLight: läuft die Maschine, leuchtet ein blauer Punkt auf den Boden, wie bei Bosch. */
+.stage { position: relative; }
+.infolight { position: absolute; left: 50%; bottom: -6px; width: 46%; height: 18px; transform: translateX(-50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(60, 140, 255, .85) 0%, rgba(60, 140, 255, .35) 35%, transparent 70%); opacity: 0; transition: opacity .6s ease; filter: blur(2px); }
+.dishwasher[data-state="run"] .infolight, .dishwasher[data-state="delayedstart"] .infolight { opacity: 1; animation: infolight 3.2s ease-in-out infinite; }
+@keyframes infolight { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .infolight { animation: none !important; } }
