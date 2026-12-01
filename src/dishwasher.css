@@ -95,3 +95,7 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .product-fallback { color: var(--muted); opacity: .5; }
 .product-fallback ha-icon { --mdc-icon-size: 88px; }
 .product[hidden], .product-fallback[hidden] { display: none; }
+
+.solar { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 999px; padding: 11px; font-size: 13.5px; font-weight: 650; color: var(--fg); }
+.solar.on { background: #ffb648; color: #2b1a02; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 8px 20px -8px rgba(255,170,60,.7); }
+.solar[hidden] { display: none; }

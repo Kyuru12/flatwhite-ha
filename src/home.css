@@ -123,12 +123,12 @@ flatwhite-coffee-card, .media-card { min-height: 380px; }
 .bento > .lights-section { order: 6; }
 .bento > flatwhite-dishwasher-card { order: 7; } .bento > flatwhite-tesla-card { order: 8; } .bento > flatwhite-vacuum-card { order: 9; }
 .bento > .glances { order: 10; }
-/* Eigene Karten: [Musik | Energie] · Lichter · [Roborock | Katzen] · [TV | Heizung | Rollläden] */
-.bento > .media-card { order: 3; } .bento > flatwhite-energy-card { order: 3; }
+/* Eigene Karten: [Musik | Energie | Spülmaschine] · Lichter · [Roborock | Katzen] · [TV | Heizung | Rollläden] */
+.bento > .media-card { order: 3; } .bento > flatwhite-energy-card { order: 3; } .bento > flatwhite-dishwasher-card { order: 3; }
 .bento > flatwhite-roborock-card { order: 7; } .bento > flatwhite-pets-card { order: 7; }
 .bento > flatwhite-tv-card, .bento > flatwhite-climate-card, .bento > flatwhite-covers-card { order: 9; }
 @container (min-width: 1061px) {
-  .bento:not(.room-page) > flatwhite-energy-card, .bento:not(.room-page) > flatwhite-roborock-card { grid-column: span 8; }
+  .bento:not(.room-page) > flatwhite-roborock-card { grid-column: span 8; }
 }
 /* The printer is a fourth appliance. With four, the appliance row is four across on a wide screen and
  * two-by-two otherwise (dishwasher + car, vacuum + printer), so no card is ever left alone on a row. */

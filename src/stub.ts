@@ -4,6 +4,5 @@ export class FlatwhiteTeslaCard extends Stub {}
 export class FlatwhitePrinterCard extends Stub {}
 export class FlatwhiteNetworkCard extends Stub {}
 export class FlatwhiteCoffeeCard extends Stub {}
-export class FlatwhiteDishwasherCard extends Stub {}
 export class FlatwhiteVacuumCard extends Stub {}
 export type TeslaConfig = any; export type NetworkConfig = any; export type CoffeeConfig = any;

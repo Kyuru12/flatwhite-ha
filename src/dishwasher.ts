@@ -12,21 +12,28 @@ export interface DishwasherConfig {
   /** Entity prefix: "dishwasher" for sensor.dishwasher_operation_state etc. */
   prefix: string;
   name?: string;
+  /** input_boolean, das eine Solarstart-Automation scharf schaltet (optional). */
+  solar?: string;
+  /** Text, wann die Automation spätestens startet, z. B. "13:00". */
+  solar_latest?: string;
 }
+/** Home Connect legt Entitäten in der HA-Sprache an: englische Endung zuerst, sonst die deutsche. */
+const DE: Record<string, string> = { operation_state: 'betriebszustand', program_progress: 'programm_fortschritt', program_finish_time: 'programm_endzeit', door: 'tur', remote_start: 'fernstart', active_program: 'aktives_programm', selected_program: 'ausgewahltes_programm', stop_program: 'programm_stoppen', half_load: 'halbe_beladung' };
 
 const PROGRAMS: Record<string, string> = {
-  intensiv_70: 'Intensive 70°', auto_2: 'Auto', eco_50: 'Eco 50°', pre_rinse: 'Pre-rinse',
-  quick_65: 'Quick 65°', quick_45: 'Quick 45°', machine_care: 'Machine care', glas_40: 'Glass 40°', night_wash: 'Silence',
+  intensiv_70: 'Intensiv 70°', auto_2: 'Auto', eco_50: 'Eco 50°', pre_rinse: 'Vorspülen',
+  quick_65: 'Schnell 65°', quick_45: 'Schnell 45°', machine_care: 'Maschinenpflege', glas_40: 'Glas 40°', night_wash: 'Leise',
 };
 const OPTIONS: [string, string, string][] = [
-  ['extra_dry', 'Extra dry', 'mdi:weather-sunny'],
-  ['vario_speed', 'Speed+', 'mdi:fast-forward'],
-  ['intensive_zone', 'Intensive zone', 'mdi:arrow-collapse-down'],
+  ['extra_dry', 'Extra trocken', 'mdi:weather-sunny'],
+  ['vario_speed', 'Vario-Speed+', 'mdi:fast-forward'],
+  ['intensive_zone', 'Intensivzone', 'mdi:arrow-collapse-down'],
   ['hygiene', 'Hygiene+', 'mdi:shield-check-outline'],
+  ['half_load', 'Halbe Beladung', 'mdi:circle-half-full'],
 ];
 const STATE: Record<string, string> = {
-  inactive: 'Off', ready: 'Ready', delayedstart: 'Delayed start', run: 'Washing', pause: 'Paused',
-  actionrequired: 'Needs attention', finished: 'Finished', error: 'Error', aborting: 'Stopping',
+  inactive: 'Aus', ready: 'Bereit', delayedstart: 'Startet später', run: 'Spült', pause: 'Pausiert',
+  actionrequired: 'Braucht Hilfe', finished: 'Fertig', error: 'Fehler', aborting: 'Bricht ab',
 };
 const CONFIRM_MS = 4000;
 
@@ -61,7 +68,7 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
   getCardSize() { return 5; }
   getGridOptions() { return { columns: 12, rows: 4, min_columns: 6, min_rows: 3 }; }
 
-  private eid(domain: string, suffix: string) { return `${domain}.${this.config.prefix}_${suffix}`; }
+  private eid(domain: string, suffix: string) { const en = `${domain}.${this.config.prefix}_${suffix}`; const de = DE[suffix] ? `${domain}.${this.config.prefix}_${DE[suffix]}` : ''; return de && !this.data?.states[en] && this.data?.states[de] ? de : en; }
   private e(domain: string, suffix: string): Entity | undefined { return this.data?.states[this.eid(domain, suffix)]; }
 
   private applyAppearance() {
@@ -104,7 +111,7 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
 
     this.nodes.programs = el('div', 'programs');
     this.nodes.programs.setAttribute('role', 'radiogroup');
-    this.nodes.programs.setAttribute('aria-label', 'Program');
+    this.nodes.programs.setAttribute('aria-label', 'Programm');
 
     const options = el('div', 'options');
     for (const [key, label, glyph] of OPTIONS) {
@@ -128,12 +135,15 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     (this.nodes.stop as HTMLButtonElement).type = 'button';
     this.nodes.stop.addEventListener('click', () => void this.stop());
     actions.append(this.nodes.start, this.nodes.stop);
+    this.nodes.solar = el('button', 'secondary solar');
+    (this.nodes.solar as HTMLButtonElement).type = 'button';
+    this.nodes.solar.addEventListener('click', () => { const id = this.config.solar!; const on = this.data?.states[id]?.state === 'on'; void this.call('input_boolean', on ? 'turn_off' : 'turn_on', { entity_id: id }); });
 
     this.nodes.error = el('p', 'error');
     this.nodes.error.setAttribute('role', 'alert');
     this.nodes.error.hidden = true;
 
-    card.append(head, stage, this.nodes.programs, options, actions, this.nodes.error);
+    card.append(head, stage, this.nodes.programs, options, this.nodes.solar, actions, this.nodes.error);
     this.root.replaceChildren(style, card);
     this.applyAppearance();
   }
@@ -146,7 +156,7 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     try {
       await this.data.callService(domain, service, data);
     } catch (err) {
-      const message = `The dishwasher didn't respond: ${(err as Error)?.message || 'try again'}`;
+      const message = `Die Spülmaschine hat nicht reagiert: ${(err as Error)?.message || 'bitte nochmal versuchen'}`;
       this.setError(message);
       emitError(this, message);
     } finally {
@@ -159,7 +169,7 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
 
   private start() {
     const program = this.selected();
-    if (!program || program === 'unknown') { this.setError('Pick a program first.'); return; }
+    if (!program || program === 'unknown') { this.setError('Bitte zuerst ein Programm wählen.'); return; }
     return this.call('select', 'select_option', { entity_id: this.eid('select', 'active_program'), option: program });
   }
 
@@ -193,19 +203,21 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     const door = this.e('sensor', 'door')?.state;
     const remote = this.e('binary_sensor', 'remote_start')?.state === 'on';
     const active = this.e('select', 'active_program')?.state;
+    const solarOn = !!this.config.solar && this.data.states[this.config.solar]?.state === 'on';
 
-    n.name.textContent = this.config.name || 'Dishwasher';
+    n.name.textContent = this.config.name || 'Spülmaschine';
     n.card.dataset.state = op;
-    n.status.textContent = [STATE[op] ?? (op === 'unavailable' ? 'Unavailable' : op),
+    n.status.textContent = [STATE[op] ?? (op === 'unavailable' ? 'Nicht erreichbar' : op),
       running && active && active !== 'unknown' ? programName(active) : ''].filter(Boolean).join(' · ');
 
     let detail = '';
     if (running && !Number.isNaN(finish.getTime())) {
       const mins = Math.max(0, Math.round((finish.getTime() - Date.now()) / 60000));
       const at = new Intl.DateTimeFormat(this.data.locale?.language || navigator.language, { hour: '2-digit', minute: '2-digit' }).format(finish);
-      detail = `${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`} left · done at ${at}`;
-    } else if (op === 'finished') detail = 'Ready to unload';
-    else if (!running && !remote && op !== 'unavailable') detail = 'Turn on Remote Start on the dishwasher to start it from here';
+      detail = `noch ${mins >= 60 ? `${Math.floor(mins / 60)} Std. ${mins % 60} Min.` : `${mins} Min.`} · fertig um ${at} Uhr`;
+    } else if (op === 'finished') detail = 'Kann ausgeräumt werden';
+    else if (!running && solarOn) detail = `Wartet auf Sonne${this.config.solar_latest ? ` · spätestens ${this.config.solar_latest} Uhr` : ''}`;
+    else if (!running && !remote && op !== 'unavailable') detail = 'Am Gerät „Fernstart“ einschalten, dann geht es von hier';
     n.detail.textContent = detail;
     n.detail.hidden = !detail;
 
@@ -214,9 +226,9 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     n.ring.classList.toggle('show-percent', running && !Number.isNaN(progress));
     n.ring.hidden = !running && op !== 'finished';
     n.percent.textContent = `${Math.round(pct)}%`;
-    n.ring.setAttribute('aria-label', running ? `${Math.round(pct)}% done` : STATE[op] ?? op);
+    n.ring.setAttribute('aria-label', running ? `${Math.round(pct)} % fertig` : STATE[op] ?? op);
 
-    n.door.textContent = door === 'open' ? 'Door open' : door === 'locked' ? 'Locked' : door === 'closed' ? 'Door closed' : '';
+    n.door.textContent = door === 'open' ? 'Tür offen' : door === 'locked' ? 'Verriegelt' : door === 'closed' ? 'Tür zu' : '';
     n.door.hidden = !n.door.textContent;
     n.door.classList.toggle('warn', door === 'open');
 
@@ -254,12 +266,17 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     }
 
     const startBtn = n.start as HTMLButtonElement;
-    startBtn.replaceChildren(icon(running ? 'mdi:progress-clock' : 'mdi:play'), el('span', '', running ? (op === 'pause' ? 'Paused' : 'Running') : 'Start'));
+    startBtn.replaceChildren(icon(running ? 'mdi:progress-clock' : 'mdi:play'), el('span', '', running ? (op === 'pause' ? 'Pausiert' : 'Läuft') : 'Jetzt starten'));
     startBtn.disabled = running || this.busy || !live || !remote || door === 'open' || op === 'unavailable';
 
+    const sb = n.solar as HTMLButtonElement;
+    sb.hidden = !this.config.solar;
+    sb.classList.toggle('on', solarOn);
+    sb.replaceChildren(icon(solarOn ? 'mdi:white-balance-sunny' : 'mdi:solar-power-variant'), el('span', '', solarOn ? 'Wartet auf Sonne · abbrechen' : `Mit Sonne starten${this.config.solar_latest ? ` (spätestens ${this.config.solar_latest} Uhr)` : ''}`));
+    sb.disabled = running || this.busy || !live || (!solarOn && (!remote || door === 'open'));
     const confirming = Date.now() - this.confirmStop < CONFIRM_MS;
     const stopBtn = n.stop as HTMLButtonElement;
-    stopBtn.replaceChildren(icon('mdi:stop'), el('span', '', confirming ? 'Tap to stop' : 'Stop'));
+    stopBtn.replaceChildren(icon('mdi:stop'), el('span', '', confirming ? 'Nochmal: stoppen' : 'Stopp'));
     stopBtn.classList.toggle('confirm', confirming);
     stopBtn.disabled = !running || this.busy || !live;
   }

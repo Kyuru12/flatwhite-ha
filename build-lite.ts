@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 const stub = new URL('./src/stub.ts', import.meta.url).pathname;
-const drop = /\/(tesla|printer|network|coffee|dishwasher|vacuum)$/;
+const drop = /\/(tesla|printer|network|coffee|vacuum)$/;
 const result = await Bun.build({
   entrypoints: ['./src/index.ts'], minify: true, target: 'browser',
   plugins: [{ name: 'lite', setup(b) { b.onResolve({ filter: drop }, () => ({ path: stub })); } }],
