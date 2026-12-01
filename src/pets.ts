@@ -1,9 +1,10 @@
 import { el, icon, moreInfo } from './types';
 import { FwCard, when, ago, fmt } from './base';
 import css from './pets.css' with { type: 'text' };
+import { PET_PHOTOS, BOTH } from './pets-photos';
 
 /** Futterautomaten (Petlibro): pro Katze Avatar, heute gefüttert, nächste Mahlzeit, Jetzt füttern. */
-export interface Pet { name: string; prefix: string; avatar?: string; feed?: string; }
+export interface Pet { name: string; prefix: string; avatar?: string; photo?: string; feed?: string; }
 export interface PetsConfig { type?: string; name?: string; pets: Pet[]; }
 
 interface PetNodes { root: HTMLElement; img: HTMLImageElement; glyph: HTMLElement; today: HTMLElement; next: HTMLElement; last: HTMLElement; warn: HTMLElement; feed: HTMLButtonElement; armed: number; fed: number; }
@@ -19,7 +20,8 @@ export class FlatwhitePetsCard extends FwCard<PetsConfig> {
     const titles = el('div', 'titles');
     this.summary = el('p', 'status');
     titles.append(el('h2', '', this.config!.name || 'Katzen'), this.summary);
-    head.append(titles);
+    const duo = el('img', 'duo') as HTMLImageElement; duo.alt = ''; duo.src = BOTH;
+    head.append(titles, duo);
     const grid = el('div', 'pets-grid');
     this.nodes = [];
     for (const pet of this.config!.pets || []) {
@@ -69,7 +71,7 @@ export class FlatwhitePetsCard extends FwCard<PetsConfig> {
     (this.config!.pets || []).forEach((pet, i) => {
       const n = this.nodes[i]; if (!n) return;
       const p = pet.prefix;
-      const pic = this.st(pet.avatar || `image.${p}_avatar`)?.attributes.entity_picture as string | undefined;
+      const pic = pet.photo || PET_PHOTOS[p] || (this.st(pet.avatar || `image.${p}_avatar`)?.attributes.entity_picture as string | undefined);
       if (pic && n.img.getAttribute('src') !== pic) n.img.src = pic;
       if (!pic) { n.img.hidden = true; n.glyph.hidden = false; }
       const g = this.num(`sensor.${p}_heutige_futtermenge_gewicht`);

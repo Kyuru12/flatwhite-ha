@@ -14,3 +14,7 @@
 .pet-warn ha-icon { --mdc-icon-size: 15px; }
 .feed { margin-top: auto; border-radius: 999px; padding: 10px; font-size: 13px; }
 .feed.armed { background: var(--active); color: var(--active-fg); }
+
+.duo { height: 88px; width: auto; margin: -4px -4px -16px 0; flex: none; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .2)); pointer-events: none; }
+@container (max-width: 340px) { .duo { height: 70px; } }
+.avatar { width: 64px; height: 64px; }
