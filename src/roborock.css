@@ -1,0 +1,31 @@
+.roborock { grid-template-rows: auto minmax(240px, 1fr) auto auto auto auto auto auto; }
+.rr-map img { position: static; width: 100%; height: 100%; object-fit: contain; padding: 10px; transition: opacity .4s ease; }
+.rr-map { cursor: zoom-in; }
+.live {
+  position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  background: var(--raised); color: var(--fg); border-radius: 999px; padding: 5px 10px 5px 8px;
+  box-shadow: inset 0 0 0 1px var(--rim-low), 0 6px 14px -8px var(--drop);
+}
+.live i { width: 8px; height: 8px; border-radius: 50%; background: #30d158; box-shadow: 0 0 0 0 rgba(48, 209, 88, .6); animation: livepulse 1.6s ease-out infinite; }
+@keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(48, 209, 88, .55); } 100% { box-shadow: 0 0 0 9px rgba(48, 209, 88, 0); } }
+.roborock.running .rr-map { box-shadow: inset 0 0 0 2px color-mix(in srgb, #30d158 55%, transparent); }
+.rooms[hidden], .modes[hidden] { display: none; }
+.room:disabled { opacity: .5; cursor: default; }
+@container (min-width: 640px) {
+  .roborock {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto 1fr auto;
+    grid-template-areas: "head head" "map hint" "map rooms" "map modes" "map settings" "map ." "map actions";
+    column-gap: 18px;
+  }
+  .roborock > header { grid-area: head; }
+  .roborock > .map { grid-area: map; min-height: 340px; max-height: none; }
+  .roborock > .rooms-head { grid-area: hint; }
+  .roborock > .rooms { grid-area: rooms; align-content: start; }
+  .roborock > .modes { grid-area: modes; }
+  .roborock > .settings { grid-area: settings; }
+  .roborock > .actions { grid-area: actions; }
+  .roborock > .error { grid-column: 1 / -1; }
+}
+.live[hidden], .progress[hidden] { display: none; }
