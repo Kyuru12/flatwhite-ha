@@ -418,3 +418,10 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .room-temp-value ha-icon { --mdc-icon-size: 22px; color: var(--muted); }
 .room-temp-value.heating ha-icon { color: #ff9f0a; }
 .room-temp-detail { font-size: 14px; font-weight: 600; color: var(--muted); }
+
+.climate-verdict { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 8px; border-radius: 999px; font-size: 13px; font-weight: 650; }
+.climate-verdict ha-icon { --mdc-icon-size: 16px; }
+.climate-verdict.ok { color: #1f7a3d; background: color-mix(in srgb, #30d158 16%, transparent); }
+.climate-verdict.warn { color: #9a5b00; background: color-mix(in srgb, #ff9f0a 18%, transparent); }
+.dark .climate-verdict.ok, :host([appearance="dark"]) .climate-verdict.ok { color: #7fd39a; }
+.dark .climate-verdict.warn, :host([appearance="dark"]) .climate-verdict.warn { color: #ffc46b; }

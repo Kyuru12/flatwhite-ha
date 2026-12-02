@@ -24,7 +24,9 @@ const ROOM_TINTS=['#ff9f0a','#30d158','#bf5af2','#0a84ff','#64d2ff','#ff6482','#
 const BACKDROPS:[string,string][]=[['stone','Stein'],['coffee','Kaffee'],['sky','Tageszeit']];
 /** Four-colour sky for the hour: night, dawn, day, dusk. */
 function skyFor(hour:number){if(hour>=21||hour<5)return ['#0c1030','#3a2a7a','#14407a','#5a2a6e','#07091c'];if(hour<8)return ['#ffb49a','#c8a6ff','#8fc6ff','#ffd8a8','#e9b8c8'];if(hour<17)return ['#5fb0ff','#a6ecff','#b7a0ff','#ffd2e2','#8fbff5'];return ['#6a45ff','#d04fd8','#ff7d98','#2f6df2','#7b4fe0'];}
-interface Room {id:string;name:string;icon:string;temp?:string;climate?:string;}
+interface Room {id:string;name:string;icon:string;temp?:string;climate?:string;ideal?:[number,number];}
+/** Richtwerte fürs Raumklima (Verbraucherzentrale/UBA): Temperatur je Raumart, Luftfeuchte 40–60 %. */
+const IDEAL:Record<string,[number,number]>={wohnzimmer:[20,22],kueche:[18,20],buero:[20,22],flur:[15,18],schlafzimmer:[16,18],bad:[22,24],kinderzimmer:[20,22]};
 interface Media {entity:string;name:string;room:string;devices?:Record<string,{name?:string;room?:string}>;}
 interface Light {entity:string;name:string;room:string;icon?:string;}
 type Extra='energy'|'pets'|'covers'|'climate'|'roborock'|'calendar'|'todo';
@@ -150,7 +152,13 @@ export class FlatwhiteHomeCard extends HTMLElement {
     if(cl){const tgt=Number(cl.attributes.temperature);if(cl.state==='off')parts.push('Heizung aus');else if(Number.isFinite(tgt))parts.push(`${cl.attributes.hvac_action==='heating'?'heizt auf':'Soll'} ${f(tgt)} °`);const h=Number(cl.attributes.current_humidity);if(Number.isFinite(h))parts.push(`${f(h,0)} % Luftfeuchte`);}
     const sig=`${t}|${parts.join()}|${cl?.attributes.hvac_action}`;if(box.dataset.sig===sig)return;box.dataset.sig=sig;
     const big=el('button','room-temp-value');(big as HTMLButtonElement).type='button';big.append(icon(cl?.attributes.hvac_action==='heating'?'mdi:fire':'mdi:thermometer'),el('span','',`${f(t)} °C`));big.classList.toggle('heating',cl?.attributes.hvac_action==='heating');
-    big.addEventListener('click',()=>moreInfo(this,r.climate||r.temp!));box.replaceChildren(big,...(parts.length?[el('span','room-temp-detail',parts.join(' · '))]:[]));}
+    big.addEventListener('click',()=>moreInfo(this,r.climate||r.temp!));
+    // Einschätzung: grün wenn alles passt, sonst was ideal wäre.
+    const ideal=r.ideal||IDEAL[r.id];const hum=Number(cl?.attributes.current_humidity);const notes:string[]=[];
+    if(ideal){if(t<ideal[0]-.5)notes.push(`${t<ideal[0]-2?'Zu kühl':'Etwas kühl'} · ideal ${ideal[0]}–${ideal[1]} °C`);else if(t>ideal[1]+.5)notes.push(`${t>ideal[1]+2?'Zu warm':'Etwas warm'} · ideal ${ideal[0]}–${ideal[1]} °C`);}
+    if(Number.isFinite(hum)){if(hum<35)notes.push('Luft zu trocken · ideal 40–60 %');else if(hum>65)notes.push('Luft zu feucht · lüften');else if(hum<40)notes.push('Luft etwas trocken · ideal 40–60 %');else if(hum>60)notes.push('Luft etwas feucht · kurz lüften');}
+    const verdict=el('span','climate-verdict'+(notes.length?' warn':' ok'));verdict.append(icon(notes.length?'mdi:information-outline':'mdi:leaf'),el('span','',notes.length?notes.join(' · '):'Wohlfühlklima'));
+    box.replaceChildren(big,...(parts.length?[el('span','room-temp-detail',parts.join(' · '))]:[]),...(ideal||Number.isFinite(hum)?[verdict]:[]));}
   private tvEntity(){if(this.config.tv)return this.config.tv;return (this.config.media||[]).find(m=>/(^|[._ ])tv($|[._ ])/i.test(m.entity)||/\bTV\b/.test(m.name))?.entity;}
   private dishPrefix(){return this.config.dishwasher?.match(/^sensor\.(.+)_(operation_state|betriebszustand)$/)?.[1];}
   /** Spülmaschinen-Sensor: englische Endung, sonst die deutsche (Home Connect folgt der HA-Sprache). */
