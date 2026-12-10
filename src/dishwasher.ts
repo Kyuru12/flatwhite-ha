@@ -18,7 +18,7 @@ export interface DishwasherConfig {
   solar_latest?: string;
 }
 /** Home Connect legt Entitäten in der HA-Sprache an: englische Endung zuerst, sonst die deutsche. */
-const DE: Record<string, string> = { operation_state: 'betriebszustand', program_progress: 'programm_fortschritt', program_finish_time: 'programm_endzeit', door: 'tur', remote_start: 'fernstart', active_program: 'aktives_programm', selected_program: 'ausgewahltes_programm', stop_program: 'programm_stoppen', half_load: 'halbe_beladung' };
+const DE: Record<string, string> = { operation_state: 'betriebszustand', program_progress: 'programm_fortschritt', program_finish_time: 'programm_endzeit', door: 'tur', remote_start: 'fernstart', active_program: 'aktives_programm', selected_program: 'ausgewahltes_programm', stop_program: 'programm_stoppen', half_load: 'halbe_beladung', eco_dry: 'eco_trocknung', extra_dry: 'extra_trocken', intensive_zone: 'intensivzone', silence_on_demand: 'stille_auf_abruf' };
 
 const PROGRAMS: Record<string, string> = {
   intensiv_70: 'Intensiv 70°', auto_2: 'Auto', eco_50: 'Eco 50°', pre_rinse: 'Vorspülen',
@@ -30,6 +30,7 @@ const OPTIONS: [string, string, string][] = [
   ['intensive_zone', 'Intensivzone', 'mdi:arrow-collapse-down'],
   ['hygiene', 'Hygiene+', 'mdi:shield-check-outline'],
   ['half_load', 'Halbe Beladung', 'mdi:circle-half-full'],
+  ['eco_dry', 'Eco-Trocknung', 'mdi:leaf'],
 ];
 const STATE: Record<string, string> = {
   inactive: 'Aus', ready: 'Bereit', delayedstart: 'Startet später', run: 'Spült', pause: 'Pausiert',
@@ -68,7 +69,22 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
   getCardSize() { return 5; }
   getGridOptions() { return { columns: 12, rows: 4, min_columns: 6, min_rows: 3 }; }
 
-  private eid(domain: string, suffix: string) { const en = `${domain}.${this.config.prefix}_${suffix}`; const de = DE[suffix] ? `${domain}.${this.config.prefix}_${DE[suffix]}` : ''; return de && !this.data?.states[en] && this.data?.states[de] ? de : en; }
+  private found = new Map<string, string>();
+  private eid(domain: string, suffix: string) {
+    const st = this.data?.states ?? {};
+    const en = `${domain}.${this.config.prefix}_${suffix}`;
+    const de = DE[suffix] ? `${domain}.${this.config.prefix}_${DE[suffix]}` : '';
+    if (st[en]) return en;
+    if (de && st[de]) return de;
+    // Home Connect hängt manchmal den Bereich vorne an (z. B. switch.kuche_geschirrspuler_eco_trocknung).
+    const key = `${domain}|${suffix}`;
+    const hit = this.found.get(key);
+    if (hit && st[hit]) return hit;
+    const tails = [`_${this.config.prefix}_${suffix}`, ...(DE[suffix] ? [`_${this.config.prefix}_${DE[suffix]}`] : [])];
+    const match = Object.keys(st).find((id) => id.startsWith(`${domain}.`) && tails.some((t) => id.endsWith(t)));
+    if (match) { this.found.set(key, match); return match; }
+    return en;
+  }
   private e(domain: string, suffix: string): Entity | undefined { return this.data?.states[this.eid(domain, suffix)]; }
 
   private applyAppearance() {
