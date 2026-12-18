@@ -10,9 +10,10 @@ import {FlatwhiteNetworkCard} from './network';
 import {FlatwhiteEnergyCard} from './energy';
 import {FlatwhitePetsCard} from './pets';
 import {FlatwhiteCoversCard,FlatwhiteClimateCard} from './comfort';
+import {FlatwhiteServerCard} from './server';
 import {FlatwhiteRoborockCard} from './roborock';
 import {FlatwhiteCalendarCard,FlatwhiteTodoCard} from './agenda';
-for(const [tag,cls] of [['flatwhite-energy-card',FlatwhiteEnergyCard],['flatwhite-pets-card',FlatwhitePetsCard],['flatwhite-covers-card',FlatwhiteCoversCard],['flatwhite-climate-card',FlatwhiteClimateCard],['flatwhite-roborock-card',FlatwhiteRoborockCard],['flatwhite-calendar-card',FlatwhiteCalendarCard],['flatwhite-todo-card',FlatwhiteTodoCard]] as const){if(!customElements.get(tag))customElements.define(tag,cls as any);}
+for(const [tag,cls] of [['flatwhite-energy-card',FlatwhiteEnergyCard],['flatwhite-pets-card',FlatwhitePetsCard],['flatwhite-covers-card',FlatwhiteCoversCard],['flatwhite-climate-card',FlatwhiteClimateCard],['flatwhite-roborock-card',FlatwhiteRoborockCard],['flatwhite-calendar-card',FlatwhiteCalendarCard],['flatwhite-todo-card',FlatwhiteTodoCard],['flatwhite-server-card',FlatwhiteServerCard]] as const){if(!customElements.get(tag))customElements.define(tag,cls as any);}
 if(!customElements.get('flatwhite-coffee-card'))customElements.define('flatwhite-coffee-card',FlatwhiteCoffeeCard);
 // The home card creates the Tesla card with `new`, so the element must be defined before any home card builds.
 if(!customElements.get('flatwhite-tesla-card'))customElements.define('flatwhite-tesla-card',FlatwhiteTeslaCard);

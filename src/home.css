@@ -128,6 +128,8 @@ flatwhite-coffee-card, .media-card { min-height: 380px; }
 .bento > flatwhite-roborock-card { order: 7; } .bento > flatwhite-pets-card { order: 7; }
 .bento > flatwhite-tv-card, .bento > flatwhite-climate-card, .bento > flatwhite-covers-card { order: 9; }
 .bento > flatwhite-calendar-card, .bento > flatwhite-todo-card { order: 2; }
+/* Homeserver: ganz unten über die volle Breite */
+.bento > flatwhite-server-card { order: 11; grid-column: 1 / -1; }
 @container (min-width: 1061px) {
   .bento:not(.room-page) > flatwhite-roborock-card { grid-column: span 8; }
   .bento:not(.room-page) > flatwhite-calendar-card, .bento:not(.room-page) > flatwhite-todo-card { grid-column: span 6; }
